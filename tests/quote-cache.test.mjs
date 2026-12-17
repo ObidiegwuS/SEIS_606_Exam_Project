@@ -113,9 +113,12 @@ before(async () => {
 
 after(async () => {
   try { ws?.close(); } catch {}
-  chrome?.kill();
-  await new Promise(r => setTimeout(r, 300));
-  rmSync(profileDir, { recursive: true, force: true });
+  if (chrome && chrome.exitCode === null) {
+    const exited = new Promise(r => chrome.once("exit", r));
+    chrome.kill();
+    await Promise.race([exited, new Promise(r => setTimeout(r, 5000))]);
+  }
+  try { rmSync(profileDir, { recursive: true, force: true, maxRetries: 5 }); } catch {}
 });
 
 const GREEN = "rgb(18, 161, 80)";  // --hit
