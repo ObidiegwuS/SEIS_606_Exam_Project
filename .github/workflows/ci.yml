@@ -12,7 +12,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - uses: browser-actions/setup-chrome@v1
+        id: setup-chrome
       - name: Run browser tests
+        env:
+          CHROME_PATH: ${{ steps.setup-chrome.outputs.chrome-path }}
         shell: bash
         run: |
           set -o pipefail

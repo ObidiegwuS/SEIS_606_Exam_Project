@@ -62,12 +62,15 @@ before(async () => {
   profileDir = mkdtempSync(join(tmpdir(), "quote-cache-chrome-"));
   const args = ["--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
     "--remote-debugging-port=0", `--user-data-dir=${profileDir}`, "about:blank"];
-  if (process.env.CI) args.push("--no-sandbox");
+  if (process.env.CI) args.push("--no-sandbox", "--disable-dev-shm-usage");
   chrome = spawn(findChrome(), args, { stdio: ["ignore", "ignore", "pipe"] });
 
   const wsUrl = await new Promise((res, rej) => {
     let buf = "";
-    const timer = setTimeout(() => rej(new Error("Chrome did not start")), 15000);
+    const fail = why => rej(new Error(`Chrome did not start (${why}). stderr:\n${buf.slice(-2000)}`));
+    const timer = setTimeout(() => fail("timed out"), 30000);
+    chrome.on("error", e => { clearTimeout(timer); fail(e.message); });
+    chrome.on("exit", (code, sig) => { clearTimeout(timer); fail(`exited code=${code} signal=${sig}`); });
     chrome.stderr.on("data", d => {
       buf += d;
       const m = buf.match(/DevTools listening on (ws:\/\/\S+)/);
